@@ -9,8 +9,9 @@ import {
   UserSquare2, 
   FileCheck, 
   Tags, 
-  CalendarCheck, 
+  CalendarCheck,
   CreditCard,
+  BarChart3,
   Settings,
   Briefcase
 } from "lucide-react";
@@ -27,6 +28,7 @@ export default function AdminSidebar() {
     { name: "Services", href: "/admin/services", icon: Briefcase },
     { name: "Bookings", href: "/admin/bookings", icon: CalendarCheck },
     { name: "Payments", href: "/admin/payments", icon: CreditCard },
+    { name: "Analytics", href: "/admin/analytics", icon: BarChart3 },
   ];
 
   return (

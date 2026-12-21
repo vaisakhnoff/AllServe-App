@@ -1,0 +1,61 @@
+{
+  "info": {
+    "name": "AllServe Core Smoke Flows",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Manual API smoke collection. Set variables before running. Do not store real secrets."
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api/v1" },
+    { "key": "userToken", "value": "" },
+    { "key": "providerToken", "value": "" },
+    { "key": "adminToken", "value": "" },
+    { "key": "serviceId", "value": "" },
+    { "key": "providerId", "value": "" },
+    { "key": "orderId", "value": "" },
+    { "key": "invoiceId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "request": { "method": "GET", "url": "{{baseUrl}}/../" }
+    },
+    {
+      "name": "User flow",
+      "item": [
+        { "name": "My profile", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{userToken}}" }], "url": "{{baseUrl}}/user/profile" } },
+        { "name": "Wallet", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{userToken}}" }], "url": "{{baseUrl}}/user/wallet" } },
+        { "name": "My notifications", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{userToken}}" }], "url": "{{baseUrl}}/notifications" } }
+      ]
+    },
+    {
+      "name": "Discovery",
+      "item": [
+        { "name": "Public services", "request": { "method": "GET", "url": "{{baseUrl}}/services/public" } },
+        { "name": "Provider reviews", "request": { "method": "GET", "url": "{{baseUrl}}/reviews/provider/{{providerId}}" } },
+        { "name": "Service reviews", "request": { "method": "GET", "url": "{{baseUrl}}/reviews/service/{{serviceId}}" } }
+      ]
+    },
+    {
+      "name": "Orders",
+      "item": [
+        { "name": "My orders", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{userToken}}" }], "url": "{{baseUrl}}/orders/my" } },
+        { "name": "Provider orders", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{providerToken}}" }], "url": "{{baseUrl}}/orders/provider" } },
+        { "name": "Order detail", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{userToken}}" }], "url": "{{baseUrl}}/orders/{{orderId}}" } }
+      ]
+    },
+    {
+      "name": "Payments",
+      "item": [
+        { "name": "Create Razorpay order", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{userToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"invoiceId\": \"{{invoiceId}}\"\n}" }, "url": "{{baseUrl}}/payments/razorpay/order" } },
+        { "name": "Refund invoice to wallet", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{userToken}}" }], "url": "{{baseUrl}}/payments/{{invoiceId}}/refund" } }
+      ]
+    },
+    {
+      "name": "Analytics",
+      "item": [
+        { "name": "Admin analytics", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "url": "{{baseUrl}}/analytics/admin" } },
+        { "name": "Provider analytics", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{providerToken}}" }], "url": "{{baseUrl}}/analytics/provider" } }
+      ]
+    }
+  ]
+}

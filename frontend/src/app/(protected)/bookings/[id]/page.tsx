@@ -1,18 +1,22 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import {
   Loader2, ArrowLeft, MapPin, Calendar, Clock, CheckCircle2,
   XCircle, Edit3, CreditCard, FileText, IndianRupee,
-  MessageSquare,
+  MessageSquare, Star,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { orderService } from "@/services/order";
 import { quotationService } from "@/services/quotation";
 import { invoiceService } from "@/services/invoice";
+import { paymentService } from "@/services/payment";
+import { reviewService } from "@/services/review";
 import { ServiceOrder, Quotation, Invoice } from "@/types/order.types";
+import { env } from "@/utils/env";
+import { loadRazorpayScript } from "@/utils/razorpay";
 import { getErrorMessage } from "@/utils/errorHandler";
 
 const STATUS_CONFIG: Record<string, { label: string; dot: string; bg: string }> = {
@@ -51,8 +55,11 @@ export default function BookingDetailPage() {
   const [actionLoading, setActionLoading] = useState(false);
   const [modComment, setModComment] = useState("");
   const [showModForm, setShowModForm] = useState<string | null>(null);
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewComment, setReviewComment] = useState("");
+  const [reviewSubmitted, setReviewSubmitted] = useState(false);
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     try {
       setLoading(true);
       const orderRes = await orderService.getById(id);
@@ -64,14 +71,104 @@ export default function BookingDetailPage() {
       try { const invRes = await invoiceService.getByOrder(id); setInvoice(invRes.data.data || null); } catch { setInvoice(null); }
     } catch (err) { toast.error(getErrorMessage(err) || "Failed to load booking"); }
     finally { setLoading(false); }
+  }, [id]);
+
+  useEffect(() => { if (id) void loadData(); }, [id, loadData]);
+
+  const handleAcceptQuote = async (qId: string) => { setActionLoading(true); try { await quotationService.accept(qId); toast.success("Accepted!"); void loadData(); } catch (e) { toast.error(getErrorMessage(e) || "Failed"); } finally { setActionLoading(false); } };
+  const handleRejectQuote = async (qId: string) => { setActionLoading(true); try { await quotationService.reject(qId); toast.success("Rejected"); void loadData(); } catch (e) { toast.error(getErrorMessage(e) || "Failed"); } finally { setActionLoading(false); } };
+  const handleRequestMod = async (qId: string) => { if (!modComment.trim()) { toast.error("Describe changes needed"); return; } setActionLoading(true); try { await quotationService.requestModification(qId, modComment.trim()); toast.success("Requested"); setShowModForm(null); setModComment(""); void loadData(); } catch (e) { toast.error(getErrorMessage(e) || "Failed"); } finally { setActionLoading(false); } };
+
+  const handleSubmitReview = async () => {
+    if (!order || order.status !== "completed" || !reviewComment.trim()) {
+      toast.error("Add a short comment before submitting");
+      return;
+    }
+    setActionLoading(true);
+    try {
+      await reviewService.create({ orderId: order._id, rating: reviewRating, comment: reviewComment.trim() });
+      setReviewSubmitted(true);
+      toast.success("Review submitted");
+      await loadData();
+    } catch (err) { toast.error(getErrorMessage(err) || "Unable to submit review"); }
+    finally { setActionLoading(false); }
   };
 
-  useEffect(() => { if (id) loadData(); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const handlePayOnline = async () => {
+    if (!invoice || !order) return;
+    if (invoice.paymentStatus !== "pending" || order.status !== "awaiting_payment") {
+      toast.error("This invoice is not available for payment");
+      return;
+    }
 
-  const handleAcceptQuote = async (qId: string) => { setActionLoading(true); try { await quotationService.accept(qId); toast.success("Accepted!"); loadData(); } catch (e) { toast.error(getErrorMessage(e) || "Failed"); } finally { setActionLoading(false); } };
-  const handleRejectQuote = async (qId: string) => { setActionLoading(true); try { await quotationService.reject(qId); toast.success("Rejected"); loadData(); } catch (e) { toast.error(getErrorMessage(e) || "Failed"); } finally { setActionLoading(false); } };
-  const handleRequestMod = async (qId: string) => { if (!modComment.trim()) { toast.error("Describe changes needed"); return; } setActionLoading(true); try { await quotationService.requestModification(qId, modComment.trim()); toast.success("Requested"); setShowModForm(null); setModComment(""); loadData(); } catch (e) { toast.error(getErrorMessage(e) || "Failed"); } finally { setActionLoading(false); } };
-  const handlePayOnline = async () => { if (!invoice) return; setActionLoading(true); try { await invoiceService.payOnline(invoice._id); toast.success("Paid!"); loadData(); } catch (e) { toast.error(getErrorMessage(e) || "Failed"); } finally { setActionLoading(false); } };
+    const razorpayKeyId = env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
+    if (!razorpayKeyId) {
+      toast.error("Online payments are unavailable. Razorpay is not configured.");
+      return;
+    }
+
+    setActionLoading(true);
+    let checkoutFinished = false;
+
+    try {
+      const orderResponse = await paymentService.createOrder({ invoiceId: invoice._id });
+      await loadRazorpayScript();
+
+      const Razorpay = window.Razorpay;
+      if (!Razorpay) throw new Error("Unable to initialize Razorpay Checkout");
+
+      const customer = typeof order.customerId === "object" ? order.customerId : undefined;
+      const checkout = new Razorpay({
+        key: razorpayKeyId,
+        amount: orderResponse.data.data.amount,
+        currency: orderResponse.data.data.currency,
+        name: "AllServe",
+        description: `Payment for invoice ${invoice._id}`,
+        order_id: orderResponse.data.data.razorpayOrderId,
+        prefill: {
+          name: customer?.name,
+          email: customer?.email,
+          contact: order.contactPhone || customer?.phone,
+        },
+        theme: { color: "#00B761" },
+        handler: async (response) => {
+          checkoutFinished = true;
+          try {
+            await paymentService.verify({
+              invoiceId: invoice._id,
+              razorpayOrderId: response.razorpay_order_id,
+              razorpayPaymentId: response.razorpay_payment_id,
+              razorpaySignature: response.razorpay_signature,
+            });
+            await loadData();
+            toast.success("Payment successful!");
+          } catch (err) {
+            toast.error(getErrorMessage(err) || "Payment verification failed");
+          } finally {
+            setActionLoading(false);
+          }
+        },
+        modal: {
+          ondismiss: () => {
+            if (!checkoutFinished) {
+              setActionLoading(false);
+              toast.error("Payment cancelled");
+            }
+          },
+        },
+      });
+
+      checkout.on("payment.failed", (response) => {
+        checkoutFinished = true;
+        setActionLoading(false);
+        toast.error(response.error?.description || "Payment failed");
+      });
+      checkout.open();
+    } catch (err) {
+      setActionLoading(false);
+      toast.error(getErrorMessage(err) || "Unable to start payment");
+    }
+  };
 
   if (loading) return <div className="flex h-64 items-center justify-center"><Loader2 className="animate-spin text-[var(--primary)]" size={28} /></div>;
   if (!order) return <div className="flex h-64 flex-col items-center justify-center"><p className="font-bold text-[var(--text-primary)]">Booking not found</p></div>;
@@ -297,15 +394,19 @@ export default function BookingDetailPage() {
 
               {/* Receipt Footer Action */}
               <div className="mt-5">
-                {invoice.paymentStatus === "pending" ? (
+                {invoice.paymentStatus === "pending" && order.status === "awaiting_payment" ? (
                   <button
                     onClick={handlePayOnline}
                     disabled={actionLoading}
                     className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#00B761] hover:bg-[#009E52] py-3 text-sm font-bold text-white transition-all shadow-md shadow-[#00B761]/10 hover:shadow-lg disabled:opacity-50 cursor-pointer"
                   >
                     {actionLoading ? <Loader2 size={15} className="animate-spin" /> : <CreditCard size={15} />}
-                    Pay Online (₹{invoice.total.toLocaleString("en-IN")})
+                    Pay Now (₹{invoice.total.toLocaleString("en-IN")})
                   </button>
+                ) : invoice.paymentStatus === "pending" ? (
+                  <div className="rounded-xl border border-amber-100 bg-amber-50/40 p-3.5 text-center text-xs font-semibold text-amber-700">
+                    Payment will be available when this order is ready.
+                  </div>
                 ) : (
                   <div className="flex items-center justify-center gap-2 rounded-xl border border-emerald-100 bg-emerald-50/30 p-3.5">
                     <CheckCircle2 size={16} className="text-[#00B761]" />
@@ -315,6 +416,24 @@ export default function BookingDetailPage() {
                   </div>
                 )}
               </div>
+            </section>
+          )}
+
+          {order.status === "completed" && !order.reviewId && !reviewSubmitted && (
+            <section className="rounded-2xl border border-amber-100 bg-amber-50/30 p-6 shadow-2xs">
+              <h2 className="text-base font-extrabold text-slate-900">Rate this service</h2>
+              <p className="mt-1 text-xs text-slate-500">Your feedback helps future customers choose confidently.</p>
+              <div className="mt-4 flex gap-1.5">
+                {[1, 2, 3, 4, 5].map((star) => (
+                  <button key={star} type="button" onClick={() => setReviewRating(star)} aria-label={`${star} stars`} className="text-amber-500">
+                    <Star size={20} fill={star <= reviewRating ? "currentColor" : "none"} />
+                  </button>
+                ))}
+              </div>
+              <textarea value={reviewComment} onChange={(event) => setReviewComment(event.target.value)} rows={3} maxLength={1000} placeholder="Tell us about the service..." className="mt-4 w-full resize-none rounded-xl border border-slate-200 bg-white p-3 text-sm outline-none focus:border-emerald-500" />
+              <button type="button" onClick={handleSubmitReview} disabled={actionLoading} className="mt-3 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50">
+                {actionLoading ? "Submitting..." : "Submit review"}
+              </button>
             </section>
           )}
         </div>

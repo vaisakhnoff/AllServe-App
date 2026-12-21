@@ -10,9 +10,11 @@ import {
 import toast from "react-hot-toast";
 import { ProviderPortalShell } from "@/components/provider/ProviderPortalShell";
 import { orderService } from "@/services/order";
+import { quotationService } from "@/services/quotation";
 import { OrderStatusBadge } from "@/components/provider/orders";
 import { ServiceOrder, OrderDeliveryModel } from "@/types/order.types";
 import { getErrorMessage } from "@/utils/errorHandler";
+import { QuotationForm, QuotationData } from "@/components/provider/orders/QuotationForm";
 
 type ViewTab = "all" | "requests" | "in_progress" | "completed" | "cancelled";
 
@@ -41,6 +43,7 @@ export default function UnifiedBookingsPage() {
   const [sortBy, setSortBy] = useState<"newest" | "oldest">("newest");
   const [page, setPage] = useState(1);
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
+  const [quotationOrder, setQuotationOrder] = useState<ServiceOrder | null>(null);
 
   // Map view tab to status query
   const getStatusParamForTab = (tab: ViewTab): string | undefined => {
@@ -153,6 +156,23 @@ export default function UnifiedBookingsPage() {
     } finally {
       setActionLoadingId(null);
     }
+  };
+
+  const handleSubmitQuotation = async (data: QuotationData) => {
+    if (!quotationOrder) return;
+    await quotationService.submit({
+      orderId: quotationOrder._id,
+      labourCharge: data.price,
+      materialCost: 0,
+      additionalCharges: 0,
+      estimatedDurationDays: Math.max(1, Number.parseInt(data.estimatedDuration, 10) || 1),
+      advanceRequired: false,
+      advanceAmount: 0,
+      notes: data.message,
+      attachments: [],
+    });
+    setQuotationOrder(null);
+    await fetchOrders();
   };
 
   // Metrics summary
@@ -478,6 +498,13 @@ export default function UnifiedBookingsPage() {
                         </button>
                       )}
 
+                      {/* Submit quote for inspection/custom quote stages */}
+                      {((order.deliveryModel === "inspection_required" && order.status === "inspection_completed") || (order.deliveryModel === "custom" && ["quotation_submitted", "modification_requested"].includes(order.status))) && (
+                        <button type="button" onClick={() => setQuotationOrder(order)} className="flex items-center gap-1 rounded-xl bg-indigo-50 px-3 py-2 text-xs font-extrabold text-indigo-700 transition hover:bg-indigo-100">
+                          <FileText size={13} /> Submit Quote
+                        </button>
+                      )}
+
                       {/* View Details Link */}
                       <Link
                         href={`/provider-portal/bookings/${order._id}`}
@@ -492,6 +519,17 @@ export default function UnifiedBookingsPage() {
             );
           })}
         </div>
+      )}
+
+      {quotationOrder && (
+        <QuotationForm
+          isOpen
+          orderId={quotationOrder._id}
+          title="Submit service quotation"
+          description="Send the customer your price and expected duration."
+          onClose={() => setQuotationOrder(null)}
+          onSubmit={handleSubmitQuotation}
+        />
       )}
 
       {/* ── Pagination ──────────────────────────────────────────────── */}

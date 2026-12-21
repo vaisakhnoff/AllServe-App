@@ -35,7 +35,7 @@ export interface IProviderAccount extends Document {
   serviceAreas: string[];
   earnings: number;
   rating: number;
-  // ── Location fields ──
+  ratingCount: number;
   location?: IProviderLocation;
   state?: string;
   district?: string;
@@ -76,6 +76,7 @@ const providerAccountSchema = new Schema<IProviderAccount>(
     serviceAreas: [{ type: String }],
     earnings: { type: Number, default: 0 },
     rating: { type: Number, default: 0 },
+    ratingCount: { type: Number, default: 0 },
     // ── Location fields ──
     location: {
       type: { type: String, enum: ["Point"] },

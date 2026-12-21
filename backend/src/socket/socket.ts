@@ -73,6 +73,7 @@ export function setupSocket(
 
   io.on("connection", (socket: AuthenticatedSocket) => {
     const { userId, userRole } = socket.data;
+    socket.join(`user:${userId}`);
     const activeSocketCount = addOnlineSocket(userId, socket.id);
     if (activeSocketCount === 1) io.emit("user:online", { userId });
 

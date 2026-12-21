@@ -1,4 +1,5 @@
-import { UpdateUserDto, AddressDto, ChangePasswordDto } from "../../dto/user/user.dto";
+import { UpdateUserDto, AddressDto, ChangePasswordDto, WalletQuery } from "../../dto/user/user.dto";
+import { IWalletTransaction } from "../../models/walletTransaction.model";
 
 // Plain response type (no Mongoose Document methods — safe to send to client)
 export interface UserResponseDto {
@@ -15,8 +16,17 @@ export interface UserResponseDto {
   [key: string]: unknown;
 }
 
+export interface WalletResponseDto {
+  balance: number;
+  transactions: IWalletTransaction[];
+  total: number;
+  page: number;
+  limit: number;
+}
+
 export interface IUserService {
   getProfile(userId: string): Promise<UserResponseDto>;
+  getWallet(userId: string, query: WalletQuery): Promise<WalletResponseDto>;
   updateProfile(userId: string, data: UpdateUserDto): Promise<UserResponseDto>;
   addAddress(userId: string, addressData: AddressDto): Promise<AddressDto[]>;
   updateAddress(userId: string, addressId: string, addressData: AddressDto): Promise<AddressDto[]>;

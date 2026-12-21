@@ -2,6 +2,8 @@ import { Router } from "express";
 import multer from "multer";
 import { UserController } from "../../controllers/user/user.controller";
 import { authMiddleware } from "../../shared/middleware/authMiddleware";
+import { authorize } from "../../shared/middleware/roleMiddleware";
+import { Role } from "../../shared/enums/role.enum";
 
 const upload = multer({ storage: multer.memoryStorage() });
 
@@ -9,6 +11,7 @@ export function createUserRouter(controller: UserController): Router {
   const router = Router();
 
   router.get("/profile",                       authMiddleware, controller.getProfile.bind(controller));
+  router.get("/wallet",                        authMiddleware, authorize(Role.USER), controller.getWallet.bind(controller));
   router.put("/profile",                       authMiddleware, controller.updateProfile.bind(controller));
 
   router.post("/profile/address",              authMiddleware, controller.addAddress.bind(controller));

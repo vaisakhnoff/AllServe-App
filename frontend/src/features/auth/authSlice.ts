@@ -53,7 +53,7 @@ const authSlice = createSlice({
       }
 
       state.role = decoded.role as Role;
-      state.applicationStatus = (decoded as unknown).applicationStatus ?? null;
+      state.applicationStatus = decoded.applicationStatus as AuthState["applicationStatus"] ?? null;
       state.isAuthenticated = true;
     },
 
@@ -82,7 +82,7 @@ const authSlice = createSlice({
     ) => {
       state.applicationStatus = action.payload;
       if (state.user) {
-        state.user.applicationStatus = action.payload as any;
+        state.user.applicationStatus = action.payload ?? undefined;
       }
     },
 

@@ -1,6 +1,6 @@
-import mongoose, { Schema, Document } from "mongoose";
+import mongoose, { ClientSession, Schema, Document } from "mongoose";
 
-export type InvoicePaymentStatus = "pending" | "paid_online" | "paid_cash";
+export type InvoicePaymentStatus = "pending" | "paid_online" | "paid_cash" | "refunded";
 
 export interface ILineItemNotes {
   labour?: string;
@@ -24,6 +24,8 @@ export interface IInvoice extends Document {
   settledAt?: Date;
   settledBy?: "customer" | "provider";
   settlementMethod?: "online" | "cash";
+  refundedAt?: Date;
+  refundMethod?: "wallet";
   platformCommission: number;
   createdAt: Date;
   updatedAt: Date;
@@ -48,12 +50,14 @@ const invoiceSchema = new Schema<IInvoice>(
     overallRemark: { type: String, trim: true },
     paymentStatus: {
       type: String,
-      enum: ["pending", "paid_online", "paid_cash"],
+      enum: ["pending", "paid_online", "paid_cash", "refunded"],
       default: "pending",
     },
     settledAt: { type: Date },
     settledBy: { type: String, enum: ["customer", "provider"] },
     settlementMethod: { type: String, enum: ["online", "cash"] },
+    refundedAt: { type: Date },
+    refundMethod: { type: String, enum: ["wallet"] },
     platformCommission: { type: Number, required: true, min: 0, default: 0 },
   },
   { timestamps: true }

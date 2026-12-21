@@ -162,7 +162,18 @@ export class ProviderService implements IProviderService {
       if (pIds.length > 0) filter.$or.push({ _id: { $in: pIds } });
     }
     const providers = await this.repo.findApprovedProviders(filter, limit);
-    return providers.map(mapProviderListItem);
+    const mapped = providers.map(mapProviderListItem);
+    if (!query.recommended) return mapped;
+    return mapped
+      .map((provider) => {
+        const ratingScore = Math.min(Number(provider.rating || 0) / 5, 1);
+        const responseScore = 0.6;
+        const priceScore = provider.price == null ? 0.5 : Math.max(0, 1 - Number(provider.price) / 10000);
+        const availabilityScore = 0.6;
+        const recommendationScore = Math.round(((ratingScore * 0.4) + (responseScore * 0.3) + (priceScore * 0.2) + (availabilityScore * 0.1)) * 100) / 100;
+        return { ...provider, recommendationScore };
+      })
+      .sort((a, b) => (b.recommendationScore ?? 0) - (a.recommendationScore ?? 0));
   }
 
   async getPublicProviderById(id: string) {

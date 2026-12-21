@@ -21,6 +21,12 @@ export const changePasswordSchema = z.object({
   newPassword: z.string().min(6, "New password must be at least 6 characters"),
 });
 
+export const walletQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).optional().default(1),
+  limit: z.coerce.number().int().min(1).max(100).optional().default(50),
+});
+
 export type UpdateUserDto = z.infer<typeof updateProfileSchema>;
 export type AddressDto = z.infer<typeof addressSchema>;
 export type ChangePasswordDto = z.infer<typeof changePasswordSchema>;
+export type WalletQuery = z.infer<typeof walletQuerySchema>;

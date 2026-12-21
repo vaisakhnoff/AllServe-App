@@ -3,16 +3,24 @@ import { IUserService } from "../../interfaces/user/IUserService";
 import { sendSuccess } from "../../shared/utils/response";
 import { Messages } from "../../shared/constants/messages";
 import { AuthRequest } from "../../shared/interfaces/AuthRequest";
-import { updateProfileSchema, addressSchema, changePasswordSchema } from "../../dto/user/user.dto";
+import { updateProfileSchema, addressSchema, changePasswordSchema, walletQuerySchema } from "../../dto/user/user.dto";
 import { uploadImageToCloudinary } from "../../shared/cloudinary";
 
 export class UserController {
   constructor(private readonly service: IUserService) {}
 
-  async   getProfile(req: AuthRequest, res: Response, next: NextFunction) {
+  async getProfile(req: AuthRequest, res: Response, next: NextFunction) {
     try {
       const user = await this.service.getProfile(req.user!.id);
       sendSuccess(res, user, Messages.PROFILE_FETCHED);
+    } catch (err) { next(err); }
+  }
+
+  async getWallet(req: AuthRequest, res: Response, next: NextFunction) {
+    try {
+      const query = walletQuerySchema.parse(req.query);
+      const wallet = await this.service.getWallet(req.user!.id, query);
+      sendSuccess(res, wallet, "Wallet fetched");
     } catch (err) { next(err); }
   }
 

@@ -29,10 +29,9 @@ export default function ProviderInvoicesPage() {
   const fetchPending = async () => {
     setPendingLoading(true);
     try {
-      // Orders in "accepted" or "in_progress" where invoice can be generated
-      const res1 = await orderService.getProviderOrders({ status: "accepted", page: 1, limit: 50 });
-      const res2 = await orderService.getProviderOrders({ status: "in_progress", page: 1, limit: 50 });
-      setPendingOrders([...(res1.data.data.items || []), ...(res2.data.data.items || [])]);
+      // Only work-completed orders can receive a final invoice.
+      const res = await orderService.getProviderOrders({ status: "work_completed", page: 1, limit: 50 });
+      setPendingOrders(res.data.data.items || []);
     } catch (err) {
       toast.error(getErrorMessage(err) || "Failed to load");
     } finally {
@@ -55,6 +54,26 @@ export default function ProviderInvoicesPage() {
   };
 
   useEffect(() => { fetchPending(); fetchInvoiced(); }, []);
+
+  const openInvoiceForm = async (order: ServiceOrder) => {
+    setInvoiceForm({ orderId: order._id, labour: "", material: "", additional: "", discount: "", remark: "" });
+    try {
+      const response = await invoiceService.getPrefill(order._id);
+      const prefill = response.data.data;
+      if (prefill) {
+        setInvoiceForm({
+          orderId: order._id,
+          labour: String(prefill.labourCharge),
+          material: String(prefill.materialCost),
+          additional: String(prefill.additionalCharges),
+          discount: "",
+          remark: prefill.notes || "",
+        });
+      }
+    } catch (err) {
+      toast.error(getErrorMessage(err) || "Unable to load quotation amounts");
+    }
+  };
 
   const handleGenerateInvoice = async () => {
     if (!invoiceForm) return;
@@ -136,7 +155,7 @@ export default function ProviderInvoicesPage() {
                   <p className="text-xs text-slate-500 mt-1">{order.address.city} · {new Date(order.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</p>
 
                   {invoiceForm?.orderId !== order._id ? (
-                    <button onClick={() => setInvoiceForm({ orderId: order._id, labour: "", material: "", additional: "", discount: "", remark: "" })} className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700">
+                    <button onClick={() => void openInvoiceForm(order)} className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700">
                       <Receipt size={12} /> Generate Invoice
                     </button>
                   ) : null}

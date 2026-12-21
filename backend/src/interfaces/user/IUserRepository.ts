@@ -1,3 +1,4 @@
+import { ClientSession } from "mongoose";
 import { IBaseRepository } from "../IBaseRepository";
 import { IUser } from "../../models/user.model";
 import { IOTP } from "../../models/otp.model";
@@ -10,4 +11,6 @@ export interface IUserRepository extends IBaseRepository<IUser> {
   createOtp(data: Pick<IOTP, "otp" | "expiresAt" | "email" | "phone">): Promise<IOTP>;
   findOtp(filter: Partial<Pick<IOTP, "email" | "phone" | "otp">>): Promise<IOTP | null>;
   deleteOtp(filter: Partial<Pick<IOTP, "email" | "phone">> | { _id: unknown }): Promise<void>;
+  incrementWalletBalance(id: string, amount: number, session?: ClientSession): Promise<IUser | null>;
+  decrementWalletBalance(id: string, amount: number, session?: ClientSession): Promise<IUser | null>;
 }

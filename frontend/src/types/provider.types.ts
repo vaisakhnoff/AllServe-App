@@ -124,6 +124,7 @@ export interface PublicProvider {
   rating: number;
   price: number | null;
   profileImage?: string | null;
+  recommendationScore?: number;
 }
 
 export interface PublicProviderDetails {

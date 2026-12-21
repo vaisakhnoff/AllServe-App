@@ -18,6 +18,7 @@ import { getErrorMessage } from "@/utils/errorHandler";
 import { Role } from "@/enums/role.enum";
 import { LoginRequiredPrompt } from "@/components/auth/LoginRequiredPrompt";
 import { useProviderStatus } from "@/hooks/useProviderStatus";
+import { ReviewList } from "@/components/common/ReviewList";
 import { UserShell } from "@/components/layout/UserShell";
 
 export default function ProviderDetailPage() {
@@ -294,6 +295,8 @@ const filteredServices = useMemo(() => {
     </button>
   </section>
 )}
+
+<ReviewList providerId={provider.id} />
 
 
         

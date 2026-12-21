@@ -15,6 +15,10 @@ import { ProviderLeaveRepository }    from "./repositories/providerLeave.reposit
 import { ServiceOrderRepository }     from "./repositories/serviceOrder.repository";
 import { QuotationRepository }        from "./repositories/quotation.repository";
 import { InvoiceRepository }          from "./repositories/invoice.repository";
+import { PaymentRepository }          from "./repositories/payment.repository";
+import { WalletTransactionRepository } from "./repositories/walletTransaction.repository";
+import { ReviewRepository }          from "./repositories/review.repository";
+import { NotificationRepository }    from "./repositories/notification.repository";
 
 // ── Services ──────────────────────────────────────────────────────────────────
 import { AuthService }               from "./services/auth/auth.service";
@@ -38,6 +42,11 @@ import { CustomOrderLifecycleService } from "./services/service-order/customOrde
 import { ServiceOrderQueryService }  from "./services/service-order/serviceOrderQuery.service";
 import { QuotationService }          from "./services/quotation/quotation.service";
 import { InvoiceService }            from "./services/invoice/invoice.service";
+import { PaymentService }            from "./services/payment/payment.service";
+import { WalletService }             from "./services/wallet/wallet.service";
+import { ReviewService }              from "./services/review/review.service";
+import { NotificationService }         from "./services/notification/notification.service";
+import { AnalyticsService }            from "./services/analytics/analytics.service";
 import { OrderTimerService }         from "./services/service-order/orderTimer.service";
 
 // ── Controllers ───────────────────────────────────────────────────────────────
@@ -58,6 +67,10 @@ import { ProviderLeaveController }   from "./controllers/provider-leave/provider
 import { ServiceOrderController }    from "./controllers/service-order/serviceOrder.controller";
 import { QuotationController }       from "./controllers/quotation/quotation.controller";
 import { InvoiceController }         from "./controllers/invoice/invoice.controller";
+import { PaymentController }         from "./controllers/payment/payment.controller";
+import { ReviewController }          from "./controllers/review/review.controller";
+import { NotificationController }    from "./controllers/notification/notification.controller";
+import { AnalyticsController }       from "./controllers/analytics/analytics.controller";
 
 // =============================================================================
 // 1. Repositories
@@ -78,13 +91,21 @@ const providerLeaveRepository    = new ProviderLeaveRepository();
 const serviceOrderRepository     = new ServiceOrderRepository();
 const quotationRepository        = new QuotationRepository();
 const invoiceRepository          = new InvoiceRepository();
+const paymentRepository          = new PaymentRepository();
+const walletTransactionRepository = new WalletTransactionRepository();
+const reviewRepository             = new ReviewRepository();
+const notificationRepository       = new NotificationRepository();
 
 // =============================================================================
 // 2. Services - inject repository interfaces
 // =============================================================================
 
+export const walletService        = new WalletService(userRepository, walletTransactionRepository);
+export const notificationService   = new NotificationService(notificationRepository);
+export const analyticsService      = new AnalyticsService();
+export const reviewService        = new ReviewService(reviewRepository, serviceOrderRepository, providerRepository, notificationService);
 export const authService            = new AuthService(authRepository);
-export const userService            = new UserService(userRepository);
+export const userService            = new UserService(userRepository, walletTransactionRepository);
 export const providerAuthService    = new ProviderAuthService(providerRepository);
 export const categoryService        = new CategoryService(categoryRepository);
 export const serviceService         = new ServiceService(serviceRepository);
@@ -102,6 +123,7 @@ export const customOrderLifecycleService = new CustomOrderLifecycleService(servi
 export const serviceOrderQueryService = new ServiceOrderQueryService(serviceOrderRepository);
 export const quotationNewService    = new QuotationService(quotationRepository, serviceOrderRepository);
 export const invoiceNewService      = new InvoiceService(invoiceRepository, serviceOrderRepository);
+export const paymentService         = new PaymentService(paymentRepository, invoiceRepository, invoiceNewService, walletService, notificationService);
 export const orderTimerService      = new OrderTimerService(serviceOrderRepository);
 
 // Services with cross-service dependencies
@@ -129,6 +151,10 @@ export const providerLeaveController   = new ProviderLeaveController(providerLea
 export const serviceOrderController2   = new ServiceOrderController(directRequestService, inspectionRequestService, customRequestService, customOrderLifecycleService, serviceOrderQueryService);
 export const quotationNewController    = new QuotationController(quotationNewService);
 export const invoiceNewController      = new InvoiceController(invoiceNewService);
+export const paymentController         = new PaymentController(paymentService);
+export const reviewController          = new ReviewController(reviewService);
+export const notificationController    = new NotificationController(notificationService);
+export const analyticsController       = new AnalyticsController(analyticsService);
 
 // Exported for socket.ts which needs direct repo access
 export { conversationRepository };

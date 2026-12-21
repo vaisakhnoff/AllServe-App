@@ -25,6 +25,7 @@ import { getErrorMessage } from "@/utils/errorHandler";
 import { UI_MESSAGES } from "@/shared/messages";
 import { LoginRequiredPrompt } from "@/components/auth/LoginRequiredPrompt";
 import { UserShell } from "@/components/layout/UserShell";
+import { ReviewList } from "@/components/common/ReviewList";
 import { useProviderStatus } from "@/hooks/useProviderStatus";
 import {
   getDisplayPrice,
@@ -620,6 +621,8 @@ export default function ServiceDetailPage() {
                 </Link>
               </section>
             )}
+
+            <ReviewList serviceId={id} />
           </section>
 
           {/* Right: Sticky booking card (desktop) */}

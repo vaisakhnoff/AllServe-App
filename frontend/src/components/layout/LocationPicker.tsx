@@ -16,6 +16,12 @@ interface Suggestion {
   context?: string;
 }
 
+interface OsmResult {
+  address?: Record<string, string | undefined>;
+  display_name?: string;
+  lat: string;
+  lon: string;
+}
 const POPULAR_CITIES = [
   { name: "Kochi", lat: 9.9312, lng: 76.2673 },
   { name: "Kozhikode", lat: 11.2588, lng: 75.7804 },
@@ -99,7 +105,7 @@ export function LocationPicker() {
         }));
 
       const osmSuggestions: Suggestion[] = (Array.isArray(osmResults) ? osmResults : [])
-        .map((r: any) => {
+        .map((r: OsmResult) => {
           const addr = r.address || {};
           const primary = addr.village || addr.town || addr.city || addr.county || addr.suburb || addr.neighbourhood || r.display_name?.split(",")[0]?.trim() || "";
           const ctxParts = [addr.state_district || addr.county, addr.state].filter(Boolean);

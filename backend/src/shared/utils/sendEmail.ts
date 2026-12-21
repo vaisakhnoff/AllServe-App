@@ -12,7 +12,8 @@ export const sendEmail = async (to: string, otp: string): Promise<void> => {
     service: "gmail",
     auth: {
       user: env.EMAIL_USER,
-      pass: env.EMAIL_PASS,
+      // Google displays app passwords in four-character groups.
+      pass: env.EMAIL_PASS.replace(/\s+/g, ""),
     },
   });
 

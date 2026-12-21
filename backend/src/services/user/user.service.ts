@@ -1,6 +1,7 @@
 import { IUserRepository } from "../../interfaces/user/IUserRepository";
 import { IUserService } from "../../interfaces/user/IUserService";
-import { UpdateUserDto, AddressDto, ChangePasswordDto } from "../../dto/user/user.dto";
+import { UpdateUserDto, AddressDto, ChangePasswordDto, WalletQuery } from "../../dto/user/user.dto";
+import { IWalletTransactionRepository } from "../../interfaces/wallet/IWalletTransactionRepository";
 import bcrypt from "bcryptjs";
 import { logger } from "../../shared/logger/logger";
 import { generateOtp } from "../../shared/utils/generateOtp";
@@ -17,11 +18,26 @@ const withoutPassword = (user: IUser) => {
 };
 
 export class UserService implements IUserService {
-  constructor(private readonly repo: IUserRepository) {}
+  constructor(
+    private readonly repo: IUserRepository,
+    private readonly transactionRepo: IWalletTransactionRepository,
+  ) {}
 
   async getProfile(userId: string) {
     const user = await this.getUser(userId);
     return withoutPassword(user);
+  }
+
+  async getWallet(userId: string, query: WalletQuery) {
+    const user = await this.getUser(userId);
+    const history = await this.transactionRepo.findByUserId(userId, query.page, query.limit);
+    return {
+      balance: user.walletBalance,
+      transactions: history.items,
+      total: history.total,
+      page: query.page,
+      limit: query.limit,
+    };
   }
 
   async updateProfile(userId: string, data: UpdateUserDto) {

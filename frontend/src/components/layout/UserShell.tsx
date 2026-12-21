@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  Bell, CalendarCheck, Home, LogOut, MessageSquare,
-  User, Menu, X, ChevronDown, Bookmark, MapPin, CreditCard, Star, ArrowRight,
+  CalendarCheck, Home, LogOut, MessageSquare,
+  User, Menu, X, ChevronDown, Bookmark, CreditCard, ArrowRight,
   LogIn, UserPlus, Layers,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -15,11 +15,13 @@ import { useAuth } from "@/hooks/useAuth";
 import { userService } from "@/services/user";
 import { ROUTES } from "@/shared/routes";
 import { LocationPicker } from "./LocationPicker";
+import { NotificationBell } from "@/components/common/NotificationBell";
+import type { LucideIcon } from "lucide-react";
 
 interface NavItem {
   label: string;
   href: string;
-  icon: any;
+  icon: LucideIcon;
   badge?: string;
   protected?: boolean;
 }
@@ -36,7 +38,7 @@ export function UserShell({ children }: { children: React.ReactNode }) {
   const [profileImage, setProfileImage] = useState<string | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
  
-    const { user, isAuthenticated } = useSelector((state: RootState) => state.auth);
+    const { user, role, isAuthenticated } = useSelector((state: RootState) => state.auth);
 
          const homeHref = isAuthenticated ? ROUTES.DASHBOARD : "/";
 
@@ -44,6 +46,7 @@ export function UserShell({ children }: { children: React.ReactNode }) {
   { label: "Home", href: homeHref, icon: Home },
   { label: "Categories", href: "/categories", icon: Layers },
   { label: "My Bookings", href: "/bookings", icon: CalendarCheck, protected: true },
+  { label: "Wallet", href: "/wallet", icon: CreditCard, protected: true },
   { label: "Messages", href: "/messages", icon: MessageSquare, badge: "2", protected: true },
   { label: "Saved Services", href: "/saved-services", icon: Bookmark, protected: true },
 ];
@@ -208,15 +211,7 @@ export function UserShell({ children }: { children: React.ReactNode }) {
                     <MessageSquare size={17} />
                   </Link>
 
-                  <button
-                    aria-label="Notifications"
-                    className="relative flex h-10 w-10 items-center justify-center rounded-full border border-slate-200/80 bg-white text-slate-600 shadow-sm transition-all duration-200 hover:bg-slate-50 hover:border-slate-300"
-                  >
-                    <Bell size={17} />
-                    <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#00B761] px-1 text-[10px] font-bold text-white ring-2 ring-white">
-                      3
-                    </span>
-                  </button>
+                  <NotificationBell role={role} />
 
                   <span className="mx-0.5 hidden h-6 w-px bg-slate-200/70 sm:block" />
 

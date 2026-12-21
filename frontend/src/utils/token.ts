@@ -109,6 +109,7 @@ export const token = {
 export interface DecodedToken {
   id: string;
   role: string;
+  applicationStatus?: string;
   iat: number;
   exp: number;
 }

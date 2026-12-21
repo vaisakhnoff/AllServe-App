@@ -51,6 +51,7 @@ export const providerQuerySchema = z.object({
   latitude: z.coerce.number().optional(),
   longitude: z.coerce.number().optional(),
   radius: z.coerce.number().min(1).max(200).optional(),
+  recommended: z.coerce.boolean().optional(),
 });
 
 export type ProviderApplicationDto = z.infer<typeof applyProviderSchema>;
@@ -71,6 +72,7 @@ export interface ProviderListItemDto {
   rating: number;
   price: number | null;
   profileImage: string | null;
+  recommendationScore?: number;
 }
 
 export interface ProviderDetailsDto extends ProviderListItemDto {

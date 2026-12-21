@@ -42,6 +42,7 @@ export const API_ENDPOINTS = {
 
   // User
   PROFILE: "/user/profile",
+  WALLET: "/user/wallet",
 
   // Provider
   APPLY_PROVIDER: "/provider/apply",
@@ -123,10 +124,29 @@ export const API_ENDPOINTS = {
   QUOTATION_MODIFICATION: (id: string) => `/quotations/${id}/request-modification`,
   QUOTATION_REVISE: (id: string) => `/quotations/${id}/revise`,
 
+  // ── Analytics ──
+  ANALYTICS_ADMIN: "/analytics/admin",
+  ANALYTICS_PROVIDER: "/analytics/provider",
+
+  // ── Notifications ──
+  NOTIFICATIONS: "/notifications",
+  NOTIFICATIONS_UNREAD: "/notifications/unread-count",
+  NOTIFICATION_READ: (id: string) => `/notifications/${id}/read`,
+  NOTIFICATIONS_READ_ALL: "/notifications/read-all",
+
+  // ── Reviews ──
+  REVIEWS: "/reviews",
+  REVIEWS_BY_PROVIDER: (providerId: string) => `/reviews/provider/${providerId}`,
+  REVIEWS_BY_SERVICE: (serviceId: string) => `/reviews/service/${serviceId}`,
+
   // ── Invoices ──
   INVOICES: "/invoices",
   INVOICE_BY_ORDER: (orderId: string) => `/invoices/order/${orderId}`,
   INVOICE_PREFILL: (orderId: string) => `/invoices/prefill/${orderId}`,
   INVOICE_PAY_ONLINE: (id: string) => `/invoices/${id}/pay-online`,
   INVOICE_MARK_CASH: (id: string) => `/invoices/${id}/mark-cash`,
+
+  // ── Payments ──
+  PAYMENT_RAZORPAY_ORDER: "/payments/razorpay/order",
+  PAYMENT_RAZORPAY_VERIFY: "/payments/razorpay/verify",
 } as const;

@@ -42,6 +42,7 @@ export default function ProvidersListPage() {
     setLoading(true);
     const params: Record<string, string | number> = {};
     if (search.trim()) params.search = search.trim();
+    params.recommended = 1;
     if (categoryId) params.categoryId = categoryId;
     if (location.isSet && location.latitude && location.longitude) {
       params.latitude = location.latitude;
@@ -207,7 +208,7 @@ export default function ProvidersListPage() {
             </div>
           ) : (
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: 12 }}>
-              {providers.map((prov) => (
+              {providers.map((prov, index) => (
                 <Link
                   key={prov.id}
                   href={`/providers/${prov.id}`}
@@ -286,6 +287,7 @@ export default function ProvidersListPage() {
                             >
                               {prov.name}
                             </h3>
+                            {index < 3 && prov.recommendationScore != null && <span style={{ fontSize: 9, fontWeight: 800, color: "#4F46E5", background: "#EEF2FF", borderRadius: 6, padding: "2px 5px", whiteSpace: "nowrap" }}>Recommended</span>}
                           </div>
 
                           {/* Rating & Verified badges */}

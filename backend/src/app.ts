@@ -25,6 +25,10 @@ import {
   serviceOrderController2,
   quotationNewController,
   invoiceNewController,
+  paymentController,
+  reviewController,
+  notificationController,
+  analyticsController,
 } from "./di";
 
 
@@ -45,6 +49,10 @@ import { createProviderLeaveRouter }  from "./routes/provider-leave/providerLeav
 import { createServiceOrderRouter }   from "./routes/service-order/serviceOrder.routes";
 import { createQuotationRouter }      from "./routes/quotation/quotation.routes";
 import { createInvoiceRouter }        from "./routes/invoice/invoice.routes";
+import { createPaymentRouter }        from "./routes/payment/payment.routes";
+import { createReviewRouter }         from "./routes/review/review.routes";
+import { createNotificationRouter }   from "./routes/notification/notification.routes";
+import { createAnalyticsRouter }      from "./routes/analytics/analytics.routes";
 
 const app = express();
 
@@ -100,12 +108,21 @@ app.use("/api/v1/provider-leave",   createProviderLeaveRouter(providerLeaveContr
 app.use("/api/v1/orders",           createServiceOrderRouter(serviceOrderController2));
 app.use("/api/v1/quotations",       createQuotationRouter(quotationNewController));
 app.use("/api/v1/invoices",         createInvoiceRouter(invoiceNewController));
+app.use("/api/v1/payments",         createPaymentRouter(paymentController));
+app.use("/api/v1/reviews",          createReviewRouter(reviewController));
+app.use("/api/v1/notifications",     createNotificationRouter(notificationController));
+app.use("/api/v1/analytics",          createAnalyticsRouter(analyticsController));
 
 app.get("/", (_req, res) => {
   res.json({ message: "API running" });
 });
 
-
+app.use((_req, res) => {
+  res.status(404).json({
+    success: false,
+    message: "Route not found",
+  });
+});
 
 app.use(errorMiddleware);
 

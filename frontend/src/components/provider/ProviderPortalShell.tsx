@@ -32,6 +32,7 @@ const navItems = [
   { label: "Messages", href: "/provider-portal/messages", icon: MessageSquare },
   { label: "Services", href: "/provider-portal/services", icon: Wrench },
   { label: "Earnings", href: "/provider-portal/earnings", icon: CreditCard },
+  { label: "Analytics", href: "/provider-portal/analytics", icon: Sparkles },
   { label: "Settings", href: "/provider-portal/settings", icon: Settings },
 ];
 
